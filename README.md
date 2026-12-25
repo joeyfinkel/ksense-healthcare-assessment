@@ -53,6 +53,17 @@ pnpm typecheck
 - Compared patient records across 15 successful responses in both formats. The records never changed, only the format around them.
 - Patient IDs run from DEMO001 to DEMO048 without DEMO011. The API reports a total of 47, so this is a gap in the data and not a missed patient.
 
+Four of those patients, worked through from their raw records:
+
+| Patient | Blood pressure | Temperature | Age | Total | Lists |
+| --- | --- | --- | --- | --- | --- |
+| DEMO007 | `150/95`: 3 | `TEMP_ERROR`: 0 | 41: 1 | 4 | High risk, data quality |
+| DEMO008 | `125/82`: 2 | 102.3: 2 | 59: 1 | 5 | High risk, fever |
+| DEMO023 | `150/`: 0 | 99.7: 1 | 54: 1 | 2 | Fever, data quality |
+| DEMO036 | missing: 0 | 99.2: 0 | 47: 1 | 1 | Data quality |
+
+I pulled these four patients' raw values directly from the API, without this project's code, and checked each score against the brief's rules. All four were correct.
+
 **Edge cases tried**
 
 - Every scoring boundary, and blood pressures whose two halves fall in different stages.
@@ -71,7 +82,7 @@ Introduced 17 bugs one at a time, such as changing `>=` to `>` at each boundary,
 
 ## AI usage
 
-Claude Code (Claude Opus 5.6) wrote the code, tests and this README from the assessment brief, and ran the checks listed above.
+Claude Code (Claude Opus 5.6) wrote the code, tests and this README from the assessment brief, and ran the checks listed above, except for the submission and the check of four patients, which I did myself.
 
 I changed the design of the API client. Claude first wrote it as a class. I asked why, and there was no strong reason: it has one instance and no inheritance. It is now a factory function, with retries in a separate higher-order function. I also had the code reworked to follow my own coding and naming conventions.
 
