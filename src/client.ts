@@ -14,7 +14,10 @@ interface ClientOptions extends Partial<RetryOptions> {
   fetch?: typeof fetch;
 }
 
-interface RequestPolicy<T> {
+interface RequestOptions<T> {
+  path: string;
+  method: 'GET' | 'POST';
+  body?: string;
   parse: (body: unknown) => T;
   /** Whether it is safe to send the request again when its outcome is unknown. */
   isIdempotent: boolean;
@@ -39,11 +42,12 @@ export function createDemoMedClient({
 
     for (let page = 1; ; page++) {
       const countBefore = patients.size;
-      const result = await request(
-        `/patients?page=${page}&limit=${PAGE_SIZE}`,
-        { method: 'GET' },
-        { parse: parsePatientPage, isIdempotent: true },
-      );
+      const result = await request({
+        path: `/patients?page=${page}&limit=${PAGE_SIZE}`,
+        method: 'GET',
+        parse: parsePatientPage,
+        isIdempotent: true,
+      });
 
       for (const patient of result.patients) {
         patients.set(patient.patient_id, patient);
@@ -63,21 +67,24 @@ export function createDemoMedClient({
 
   /** Uses up one of a limited number of attempts, so unclear failures are not retried. */
   async function submitAlerts(alerts: AlertLists) {
-    return request(
-      '/submit-assessment',
-      { method: 'POST', body: JSON.stringify(alerts) },
-      { parse: (body) => body, isIdempotent: false },
-    );
+    return request({
+      path: '/submit-assessment',
+      method: 'POST',
+      body: JSON.stringify(alerts),
+      parse: (responseBody) => responseBody,
+      isIdempotent: false,
+    });
   }
 
-  async function sendRequest<T>(path: string, init: RequestInit, policy: RequestPolicy<T>) {
-    const label = `${init.method} ${path}`;
+  async function sendRequest<T>({ path, method, body, parse, isIdempotent }: RequestOptions<T>) {
+    const label = `${method} ${path}`;
     let response: Response;
     let text: string;
 
     try {
       response = await fetch(`${baseUrl}${path}`, {
-        ...init,
+        method,
+        body,
         headers: { 'x-api-key': apiKey, 'content-type': 'application/json' },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -85,28 +92,28 @@ export function createDemoMedClient({
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
 
-      throw new RequestError(`${label} failed: ${reason}`, policy.isIdempotent);
+      throw new RequestError(`${label} failed: ${reason}`, isIdempotent);
     }
 
-    const body = parseJson(text);
+    const responseBody = parseJson(text);
 
     if (response.status === 429) {
       // The server turned the request away before acting on it, so any request can be resent.
-      throw new RequestError(`${label} was rate limited`, true, readRetryAfterMs(response, body));
+      throw new RequestError(`${label} was rate limited`, true, readRetryAfterMs(response, responseBody));
     }
 
     if (!response.ok) {
-      const isRetryable = policy.isIdempotent && response.status >= 500;
+      const isRetryable = isIdempotent && response.status >= 500;
 
       throw new RequestError(`${label} returned ${response.status}: ${text.slice(0, 200)}`, isRetryable);
     }
 
     try {
-      return policy.parse(body);
+      return parse(responseBody);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
 
-      throw new RequestError(`${label} returned an unusable body: ${reason}`, policy.isIdempotent);
+      throw new RequestError(`${label} returned an unusable body: ${reason}`, isIdempotent);
     }
   }
 

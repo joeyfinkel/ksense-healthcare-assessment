@@ -21,14 +21,14 @@ export class RequestError extends Error {
 }
 
 /** Wraps `operation` so that it runs again whenever it throws a retryable RequestError. */
-export function withRetry<Args extends unknown[], Result>(
-  operation: (...args: Args) => Promise<Result>,
+export function withRetry<Options extends object, Result>(
+  operation: (options: Options) => Promise<Result>,
   { sleep, onRetry }: RetryOptions,
-): (...args: Args) => Promise<Result> {
-  return async (...args) => {
+): (options: Options) => Promise<Result> {
+  return async (options) => {
     for (let attempt = 1; ; attempt++) {
       try {
-        return await operation(...args);
+        return await operation(options);
       } catch (error) {
         if (!(error instanceof RequestError) || !error.isRetryable) {
           throw error;
