@@ -82,8 +82,10 @@ Introduced 17 bugs one at a time, such as changing `>=` to `>` at each boundary,
 
 ## AI usage
 
-Claude Code (Claude Opus 5.6) wrote the code, tests and this README from the assessment brief, and ran the checks listed above, except for the submission and the check of four patients, which I did myself.
+Claude Code (Claude Opus 5.6) wrote the code, tests and this README from the assessment brief, and ran most of the checks listed above.
 
-I changed the design of the API client. Claude first wrote it as a class. I asked why, and there was no strong reason: it has one instance and no inheritance. It is now a factory function, with retries in a separate higher-order function. I also had the code reworked to follow my own coding and naming conventions.
+I verified the code and the results myself. In the code, I questioned the parts I wasn't sure about, such as why the pagination loop has no condition, and asked for the changes described below. For the results, I pulled four patients' raw values from the API and checked their scores against the brief. I also submitted the lists, which scored 100%.
+
+I changed the design of the API client. Claude first wrote it as a class. I asked why, and there was no strong reason: it has one instance and no inheritance. It is now a factory function, with retries in a separate higher-order function. I also had the function that `withRetry` returns take a single object instead of separate arguments, and had the code reworked to follow my own coding and naming conventions.
 
 The behavior did not need correcting after the first version, mainly because the API was sampled before the client was written. The brief shows one response format and does not say where the rate limit wait time is. A client written from the brief alone would have failed on the second format and looked for a `Retry-After` header that is never sent. The live comparison and the 17 deliberate bugs were how the result was verified.
