@@ -1,0 +1,21 @@
+{
+  "name": "demomed-risk-scoring",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Patient risk scoring against the DemoMed Healthcare API",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "analyze": "node --env-file-if-exists=.env src/cli.ts",
+    "submit": "node --env-file-if-exists=.env src/cli.ts --submit",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
